@@ -1,0 +1,22 @@
+﻿Repository,Stars,Primary category,Has substantial code?,Notes
+codecrafters-io/build-your-own-x,546.9K,Learning/education resource,No—instructions/tutorials,"Learning resource, not a tool"
+sindresorhus/awesome,503.4K,Curated collection,No,Awesome-list format
+public-apis/public-apis,479.5K,Curated collection,No,API list
+freeCodeCamp/freeCodeCamp,455.1K,Platform/learning,Yes,Learning platform and curriculum
+EbookFoundation/free-programming-books,396.0K,Curated collection,No,Book list
+openclaw/openclaw,389.5K,Agent runtime,Yes,AI agent harness
+donnemartin/system-design-primer,369.7K,Learning resource,No,Study material
+nilbuild/developer-roadmap,366.4K,Learning resource,No,Roadmap/curriculum
+jwasham/coding-interview-university,360.8K,Learning resource,No,Study plan
+vinta/awesome-python,318.6K,Curated collection,No,Awesome-list
+awesome-selfhosted/awesome-selfhosted,317.4K,Curated collection,No,Awesome-list
+obra/superpowers,282.2K,Skills/methodology pack,Minimal,Skills and workflow instructions
+996icu/996.ICU,276.9K,Movement/advocacy,No,Protest repository
+mattpocock/skills,253.1K,Skills collection,Minimal,Shell/Markdown skill pack
+react/react,250.1K,Developer tool/framework,Yes,UI framework
+torvalds/linux,248.4K,Infrastructure/runtime,Yes,Operating-system kernel
+NousResearch/hermes-agent,242.1K,Agent runtime,Yes,Self-improving coding agent
+anomalyco/opencode,207.0K,Developer tool,Yes,Open-source coding agent
+n8n-io/n8n,204.1K,Developer tool/platform,Yes,Workflow automation
+tensorflow/tensorflow,199.7K,Developer tool/framework,Yes,Machine-learning framework
+microsoft/vscode,192.1K,Developer tool,Yes,Code editor

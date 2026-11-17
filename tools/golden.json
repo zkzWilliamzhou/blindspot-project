@@ -1,0 +1,46 @@
+{
+  "exception_changed": {
+    "delta_kinds": [
+      "EXCEPTION_CHANGED"
+    ],
+    "exit_code": 1,
+    "generated.py": "a690d1ed8aa73eb7cf87b22da25006ae14808b9ab096148c02f965074544c3f2",
+    "report.json": "e1047e558c556a392fbad6f0cbb6d83d6a2180f15fc699e2cd45a5f5a4320337",
+    "report.md": "ef56bcc1a5957aeb8d860c04296b4f0dd0ed0668d6a1c376895ec4becd0799bf"
+  },
+  "identical": {
+    "delta_kinds": [],
+    "exit_code": 0,
+    "generated.py": "dd219791f564ebe0a66c08f3ec6d326d05478fe1a32655b5671eee31222f7280",
+    "report.json": "d04a5cb78196bab4c528ed8171cfaca729a2c3eec54fa160bcd5c9614ac05e30",
+    "report.md": "491d7919ed62386f7d12f1ec9a63808628c7743e70708e503fb336f6d37872bc"
+  },
+  "interface_churn": {
+    "delta_kinds": [
+      "INTERFACE_ADDED",
+      "INTERFACE_REMOVED"
+    ],
+    "exit_code": 1,
+    "generated.py": "dd219791f564ebe0a66c08f3ec6d326d05478fe1a32655b5671eee31222f7280",
+    "report.json": "7ed7bfabb1f2e98de847bc616f1179ecff0c0e07ecea371fe5a06e78abd1eb3d",
+    "report.md": "dfda3e834d5ab1736d57ee85ed91221bcadb0c2cab5d75bc8be7c65e10a62299"
+  },
+  "opaque_return": {
+    "delta_kinds": [
+      "INCOMPARABLE"
+    ],
+    "exit_code": 1,
+    "generated.py": "dd219791f564ebe0a66c08f3ec6d326d05478fe1a32655b5671eee31222f7280",
+    "report.json": "c35fc1247c1abb8f624064b341bd97db71af1602d5437f401fa07cada04ab7cb",
+    "report.md": "4b9e2276ffb0384395e37216707d1191c64b63a35b881d85c482fb8878b88029"
+  },
+  "value_changed": {
+    "delta_kinds": [
+      "VALUE_CHANGED"
+    ],
+    "exit_code": 1,
+    "generated.py": "1f3cc4bc13f1df947ea6dad55a5a6e6456bff9c6b13a5ff97ec4a235ae9b24ab",
+    "report.json": "52757381623e4eb5f47e0526234d355c94aaaecac39253ee8499fe31f4d420fa",
+    "report.md": "66e908c8f94f1ca73d3b9a531ece308738b1b088d9f6240af51d40b3532bbfc9"
+  }
+}

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>blindspot architecture review</title>
+<style>
+  :root{--bg:#0e1116;--panel:#171c24;--ink:#e8edf4;--muted:#9aa7b8;--line:#2a3340;--a:#57c7ff;--b:#8be08b;--c:#ffcc66;--d:#ff8f8f}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+  .wrap{max-width:1100px;margin:0 auto;padding:48px 24px 80px}
+  h1{font-size:34px;margin:0 0 6px;letter-spacing:-.5px}
+  h2{font-size:22px;margin:44px 0 14px;border-bottom:1px solid var(--line);padding-bottom:8px}
+  h3{font-size:17px;margin:0 0 10px}
+  p{margin:0 0 12px}
+  .sub{color:var(--muted);max-width:760px}
+  code{background:#202833;padding:1px 5px;border-radius:4px;font-size:13px;color:#cfe6ff}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+  .badge{display:inline-block;font-size:11px;letter-spacing:.6px;text-transform:uppercase;padding:3px 9px;border-radius:99px;font-weight:700}
+  .strong{background:rgba(139,224,139,.16);color:var(--b);border:1px solid rgba(139,224,139,.4)}
+  .worth{background:rgba(87,199,255,.14);color:var(--a);border:1px solid rgba(87,199,255,.4)}
+  .spec{background:rgba(255,204,102,.14);color:var(--c);border:1px solid rgba(255,204,102,.4)}
+  .row{display:flex;gap:14px;margin:12px 0}
+  .row .k{color:var(--muted);min-width:96px;font-size:13px;text-transform:uppercase;letter-spacing:.5px;padding-top:2px}
+  .row .v{flex:1}
+  .viz{background:#10151c;border:1px solid var(--line);border-radius:8px;padding:14px;margin-top:12px}
+  .viz .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px}
+  .box{border:1px solid #3b4757;border-radius:6px;padding:8px 10px;margin:5px 0;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:#cfe0f5}
+  .shallow{border-color:#6b4a4a;background:rgba(255,143,143,.05)}
+  .deep{border-color:#43634a;background:rgba(139,224,139,.05)}
+  .arrow{color:var(--a);text-align:center;font-size:18px;margin:2px 0}
+  table{width:100%;border-collapse:collapse;margin:10px 0}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:top}
+  th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+  .ok{color:var(--b)}.bad{color:var(--d)}
+  ul{margin:0 0 12px;padding-left:20px}li{margin:4px 0}
+  .callout{border-left:3px solid var(--c);padding:10px 14px;background:rgba(255,204,102,.06);margin:14px 0}
+  .foot{color:var(--muted);font-size:13px;margin-top:40px;border-top:1px solid var(--line);padding-top:14px}
+  @media(max-width:760px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>blindspot architecture review</h1>
+<p class="sub">Deepening pass on the v0.1 codebase, 2026-11-11. Method: <code>improve-codebase-architecture</code> from <code>docs/method/matt-improve-codebase-architecture.md</code>. Vocabulary: <code>module</code>, <code>interface</code>, <code>depth</code>, <code>seam</code>, <code>adapter</code>, <code>leverage</code>, <code>locality</code>, exactly as defined in <code>GLOSSARY.md</code>. Every candidate is checked with the deletion test, and the whole pass is gated by a frozen golden suite.</p>
+
+<h2>Scope and hot spots</h2>
+<p>There is no long commit history in a first release, so the inference step from <code>git log</code> has nothing to rank. The user named the direction instead: keep every function of the program unchanged while improving the architecture. The hot spot is therefore the single file that kept coming up in every review round, <code>blindspot/core.py</code> at 890 lines. It held six unrelated concerns. That is where understanding one concept required bouncing between sections of one file.</p>
+<p><strong>ADR conflicts:</strong> none surfaced. ADR-0001 (no target import in parent), ADR-0002 (generated tests use unittest) and ADR-0003 (digest is not a signature) all survive the deepening. No ADR is reopened in this report.</p>
+
+<h2>Deletion test</h2>
+<table>
+<tr><th>Candidate section</th><th>Delete it: what happens?</th><th>Verdict</th></tr>
+<tr><td><code>canonical</code> / sha256 helpers</td><td>Complexity reappears in discovery, comparison, reporting, verification and test generation. Five call sites would each re-implement byte rules.</td><td class="ok">Earns its keep</td></tr>
+<tr><td>Filesystem boundary</td><td>Path traversal, symlink escape and byte-cap rules would scatter across discovery and scanning.</td><td class="ok">Earns its keep</td></tr>
+<tr><td>Annotation IR + probe algebra</td><td>Probe generation is the product's core behavior; it cannot be deleted.</td><td class="ok">Earns its keep</td></tr>
+<tr><td>Child runner</td><td>Containment rules would leak into the pipeline as inline subprocess code.</td><td class="ok">Earns its keep</td></tr>
+<tr><td>Report + generated-test emitter</td><td>Integrity and oracle emission are the output contract.</td><td class="ok">Earns its keep</td></tr>
+<tr><td>The monolith itself as one unit</td><td>Deleting the file deletes everything, but no caller ever needs all six concerns at once. Every caller wants one concern. The file is a shallow wrapper around unrelated logic.</td><td class="bad">Pass-through at file level</td></tr>
+</table>
+
+<h2>Candidates</h2>
+
+<div class="grid">
+
+<div class="card">
+<h3>1. Foundation module <span class="badge strong">Strong</span></h3>
+<div class="row"><div class="k">Files</div><div class="v"><code>core.py</code> header + filesystem section</div></div>
+<div class="row"><div class="k">Problem</div><div class="v">Constants, byte caps, canonical JSON, hashing and path safety sat at the top of a file whose main job was orchestration. Every section depended on them, but none owned them.</div></div>
+<div class="row"><div class="k">Solution</div><div class="v">Move them into <code>foundation.py</code> behind a small <code>interface</code>: constants plus <code>canonical()</code>, <code>sha256_bytes()</code>, <code>sha256_file()</code>, <code>input_manifest()</code>, <code>_module_path()</code>, <code>BlindspotError</code>.</div></div>
+<div class="row"><div class="k">Benefits</div><div class="v"><strong>Locality</strong>: a byte-limit change lands in one place. <strong>Leverage</strong>: four downstream modules call one interface instead of four copies of the rules. The interface is the test surface for R3 and R8.</div></div>
+<div class="viz">
+<div class="lbl">before</div>
+<div class="box shallow">core.py: constants + caps + canonical + hash + paths + probes + runner + report + tests + pipeline</div>
+<div class="lbl" style="margin-top:10px">after</div>
+<div class="box deep">foundation.py  [small interface: 8 names]  &rarr;  all byte/hash/path behavior</div>
+<div class="box">probes.py &nbsp; runner.py &nbsp; oracle.py &nbsp; core.py &nbsp;&mdash;&gt; import foundation</div>
+</div>
+</div>
+
+<div class="card">
+<h3>2. Probe module <span class="badge strong">Strong</span></h3>
+<div class="row"><div class="k">Files</div><div class="v">annotation IR, probe algebra, discovery, contract, probe building</div></div>
+<div class="row"><div class="k">Problem</div><div class="v">Five shallow sections were strung through the middle of the file. Reading <code>build_probes</code> required bouncing to four earlier sections, and contract validation had no clear home.</div></div>
+<div class="row"><div class="k">Solution</div><div class="v"><code>probes.py</code> exposes <code>discover()</code>, <code>annotation_descriptor()</code>, <code>load_contract()</code>, <code>build_probes()</code>. The IR, value algebra and validation become implementation.</div></div>
+<div class="row"><div class="k">Benefits</div><div class="v"><strong>Depth</strong>: four methods hide 280 lines of behavior. <strong>Locality</strong>: a new annotation kind changes one module. Tests cross the same seam as callers.</div></div>
+<div class="viz">
+<div class="lbl">before / after</div>
+<div class="box shallow">5 scattered sections, 12 visible helper names</div>
+<div class="arrow">&darr;</div>
+<div class="box deep">probes.py  [interface: 4 names]  &rarr;  280 lines hidden</div>
+</div>
+</div>
+
+<div class="card">
+<h3>3. Runner seam with two adapters <span class="badge strong">Strong</span></h3>
+<div class="row"><div class="k">Files</div><div class="v"><code>_run_revision</code> + <code>_child_runner.py</code></div></div>
+<div class="row"><div class="k">Problem</div><div class="v">Subprocess construction, env scrubbing, rlimits, timeout and process-group kill lived inline in the pipeline. There was one way to run a probe, so the <code>seam</code> was hypothetical.</div></div>
+<div class="row"><div class="k">Solution</div><div class="v"><code>runner.py</code> owns one <code>_run_revision()</code> interface. Two <code>adapter</code>s now satisfy it in practice: the direct <code>python -I -S -B</code> child, and the <code>--sandbox-cmd</code> wrapped child. A refusing wrapper is exercised by a test, so it is a real seam, not a hypothetical one.</div></div>
+<div class="row"><div class="k">Benefits</div><div class="v"><strong>Leverage</strong>: one interface pays back across two adapters and every probe. The containment rules concentrate in one module.</div></div>
+<div class="viz">
+<div class="lbl">seam</div>
+<div class="box deep">_run_revision(root, module, specs, probes, timeout, sandbox_cmd, ...)</div>
+<div class="box">adapter A: direct child &nbsp;|&nbsp; adapter B: OS-sandbox wrapped child</div>
+</div>
+</div>
+
+<div class="card">
+<h3>4. Oracle module <span class="badge worth">Worth exploring</span></h3>
+<div class="row"><div class="k">Files</div><div class="v">comparison, coverage, report, generated tests, verify</div></div>
+<div class="row"><div class="k">Problem</div><div class="v">Delta classification, report construction, Markdown rendering, test emission and verification shared the canonicalization rules but had no shared owner.</div></div>
+<div class="row"><div class="k">Solution</div><div class="v"><code>oracle.py</code> exposes seven names. The generated-test preamble and AST allow-list stay inside it.</div></div>
+<div class="row"><div class="k">Benefits</div><div class="v"><strong>Locality</strong>: integrity and emission changes land together. Lower priority than 1 to 3 because it was already fairly cohesive.</div></div>
+<div class="viz"><div class="lbl">after</div><div class="box deep">oracle.py [interface: 7 names] &rarr; 358 lines hidden</div></div>
+</div>
+
+<div class="card">
+<h3>5. Thin orchestration facade <span class="badge strong">Strong</span></h3>
+<div class="row"><div class="k">Files</div><div class="v"><code>core.py</code> reduced from 890 to 106 lines</div></div>
+<div class="row"><div class="k">Problem</div><div class="v">Callers imported <code>core</code> for everything. Changing that interface would break tests, the CLI, the audit harness and the golden tool.</div></div>
+<div class="row"><div class="k">Solution</div><div class="v">Keep the <code>core</code> interface stable. It re-exports the deep modules and holds only <code>run_pipeline()</code>. The facade is deliberately shallow: deleting it would push orchestration back into the CLI, so it earns its keep as a workflow owner.</div></div>
+<div class="row"><div class="k">Benefits</div><div class="v"><strong>Leverage</strong>: 30 callers keep one import. Every behavior test still crosses the same <code>seam</code>.</div></div>
+<div class="viz"><div class="lbl">line counts</div>
+<div class="box shallow">before: core.py 890</div>
+<div class="arrow">&darr;</div>
+<div class="box deep">after: foundation 138 + probes 282 + runner 96 + oracle 358 + core 106</div>
+</div>
+</div>
+
+<div class="card">
+<h3>6. Regex and path hardening <span class="badge spec">Speculative</span></h3>
+<div class="row"><div class="k">Files</div><div class="v"><code>foundation.py</code> <code>DOTTED_RE</code>, <code>_module_path</code></div></div>
+<div class="row"><div class="k">Problem</div><div class="v">R3 flagged a nested-quantifier pattern in the dotted-module validator. It was linear in practice because each repetition consumed a literal dot, but the shape invited a future ReDoS regression.</div></div>
+<div class="row"><div class="k">Solution</div><div class="v">Replace with a linear character-class pattern and validate each dot-separated part against <code>IDENT_RE</code>.</div></div>
+<div class="row"><div class="k">Benefits</div><div class="v">Removes a whole class of future bugs. Marked speculative because the original pattern was not demonstrably exploitable.</div></div>
+</div>
+
+</div>
+
+<h2>Top recommendation</h2>
+<div class="card">
+<p><strong>Do candidate 1, 2, 3 and 5 together, then freeze them behind the golden suite.</strong> They share one seam: the <code>core</code> facade re-exports four deep modules. Doing them separately would leave a half-deepened file where a caller still has to know two layouts. Candidate 4 rides along. Candidate 6 is a small fix that belongs in the same change.</p>
+<p>The gate is <code>tools/golden.py</code>. Freeze five scenarios before the change, require byte-identical <code>report.json</code>, <code>report.md</code> and generated tests after it. Any diff rejects the refactor and reverts it. This is what "no function changed" means in practice, not a claim about intent.</p>
+</div>
+
+<h2>Grilling decisions, settled</h2>
+<table>
+<tr><th>Question</th><th>Decision</th></tr>
+<tr><td>Where does the seam go?</td><td>At the <code>core</code> re-export boundary, so callers and tests cross the same interface.</td></tr>
+<tr><td>What sits behind the runner seam?</td><td>Direct child and sandbox-wrapped child, both satisfying <code>_run_revision</code>. Two adapters make the seam real.</td></tr>
+<tr><td>Which tests survive?</td><td>All 66. They call <code>core.*</code>, unchanged by the deepening.</td></tr>
+<tr><td>Any new <code>GLOSSARY.md</code> terms?</td><td>No. Existing vocabulary covers the change; no new concept needed a name.</td></tr>
+<tr><td>ADR needed for a rejected candidate?</td><td>No. No candidate was rejected for a load-bearing reason that a future explorer would need.</td></tr>
+</table>
+
+<h2>Verification evidence</h2>
+<div class="callout">The first application of the splitter failed: <code>oracle.py</code> lost an <code>os</code> import, producing <code>NameError: name 'os' is not defined</code> in <code>test_references</code>. The gate rejected the refactor. The manager added the import and re-ran. This is recorded rather than hidden, because a reviewer should see that the gate actually fired.</div>
+<table>
+<tr><th>Command</th><th>Result</th></tr>
+<tr><td><code>python tools/golden.py freeze</code> (before)</td><td class="ok">5 scenarios frozen</td></tr>
+<tr><td><code>python -m compileall -q blindspot</code></td><td class="ok">exit 0</td></tr>
+<tr><td><code>python tools/golden.py check</code> (after)</td><td class="ok">OK: 5 scenarios byte-identical</td></tr>
+<tr><td><code>python -m unittest discover -s tests</code></td><td class="ok">Ran 66 tests, OK</td></tr>
+<tr><td><code>python tools/audit.py all</code></td><td class="ok">74 checks, 0 failures</td></tr>
+</table>
+<p>Byte-identical means the refactor changed no function of the program's function. It changed where the code lives.</p>
+
+<h2>What this pass does not claim</h2>
+<ul>
+<li>It does not claim the modules are deep in an absolute sense. It claims each has a smaller interface relative to its implementation than the monolith did.</li>
+<li>It does not claim the runner is a security boundary. <code>SECURITY.md</code> still delegates confinement to an OS sandbox.</li>
+<li>It does not add a new adapter class hierarchy. The seam is a function interface plus a command wrapper, which is what actually varies here.</li>
+<li>The splitter script <code>tools/refactor_split.py</code> is a one-shot historical record. It refuses to run twice.</li>
+</ul>
+
+<p class="foot">Generated for the blindspot v0.1 release. Method documents: <code>docs/method/matt-improve-codebase-architecture.md</code>, <code>docs/method/matt-codebase-design.md</code>. Self-contained HTML, no CDN, no external assets.</p>
+
+</div>
+</body>
+</html>
